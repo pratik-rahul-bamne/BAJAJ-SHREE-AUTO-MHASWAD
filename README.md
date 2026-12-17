@@ -85,5 +85,5 @@ src/
 
 ## Admin Login
 - **Username:** `admin`
-- **Default Passcode:** `shree2026` (change immediately in **Admin → Settings** or via `ADMIN_PASSCODE` in `.env.local`).
+- **Default Passcode:** `shree` (change immediately in **Admin → Settings** or via `ADMIN_PASSCODE` in `.env.local`).
 - **Features:** Add/Edit/Delete inventory, update live Dhamaka Offer & top announcement strip, view/call/WhatsApp/export CSV customer enquiries, and reset defaults.
