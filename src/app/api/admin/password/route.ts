@@ -36,7 +36,7 @@ export async function PUT(request: Request) {
   }>(request, 4096);
   if (!parsed.ok) return parsed.response;
 
-  const currentPasscode = parsed.data.currentPasscode || "";
+  const currentPasscode = (parsed.data.currentPasscode || "").trim();
   const newPasscode = (parsed.data.passcode || "").trim();
 
   const currentStore = await readStore();
@@ -65,6 +65,7 @@ export async function PUT(request: Request) {
     adminPassHash: hashPasscode(newPasscode),
     tokenVersion: store.tokenVersion + 1,
     mustChangePasscode: false,
+    passcodeCustomized: true,
   }));
 
   await appendAuditLog(

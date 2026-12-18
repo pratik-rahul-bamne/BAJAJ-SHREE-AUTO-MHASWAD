@@ -27,6 +27,8 @@ export interface StoreState {
   sessionSecret: string;
   tokenVersion: number;
   mustChangePasscode: boolean;
+  envPassSha?: string;
+  passcodeCustomized?: boolean;
 }
 
 let fileQueue: Promise<unknown> = Promise.resolve();
@@ -164,6 +166,10 @@ async function readLocalJson<T>(fileName: string): Promise<T | null> {
   }
 }
 
+function sha256Hex(val: string): string {
+  return crypto.createHash("sha256").update(val).digest("hex");
+}
+
 function getInitialStore(): StoreState {
   const envPass = process.env.ADMIN_PASSCODE?.trim();
   const initialPass = envPass || "shree2026";
@@ -174,6 +180,8 @@ function getInitialStore(): StoreState {
     sessionSecret: crypto.randomBytes(32).toString("hex"),
     tokenVersion: 1,
     mustChangePasscode: !envPass || envPass === "shree2026",
+    envPassSha: envPass ? sha256Hex(envPass) : undefined,
+    passcodeCustomized: false,
   };
 }
 
@@ -190,27 +198,42 @@ function normalizeStore(parsed: Partial<StoreState>): {
     parsed.tokenVersion >= 1;
 
   const initial = getInitialStore();
+  const envPass = process.env.ADMIN_PASSCODE?.trim();
+  const currentEnvSha = envPass ? sha256Hex(envPass) : undefined;
+  const passcodeCustomized = Boolean(parsed.passcodeCustomized);
+  const envPassChanged =
+    !passcodeCustomized &&
+    Boolean(envPass) &&
+    currentEnvSha !== parsed.envPassSha;
+
+  const adminPassHash = envPassChanged
+    ? hashPasscode(envPass as string)
+    : parsed.adminPassHash || initial.adminPassHash;
+
   const state: StoreState = {
     models: Array.isArray(parsed.models) ? parsed.models : initial.models,
     offer: parsed.offer ? parsed.offer : initial.offer,
-    adminPassHash: parsed.adminPassHash || initial.adminPassHash,
+    adminPassHash,
     sessionSecret: hasSecret
       ? (parsed.sessionSecret as string)
       : initial.sessionSecret,
     tokenVersion: hasVer ? (parsed.tokenVersion as number) : 1,
-    mustChangePasscode:
-      typeof parsed.mustChangePasscode === "boolean"
+    mustChangePasscode: envPassChanged
+      ? envPass === "shree2026"
+      : typeof parsed.mustChangePasscode === "boolean"
         ? parsed.mustChangePasscode
-        : verifyPasscode(
-            "shree2026",
-            parsed.adminPassHash || initial.adminPassHash
-          ),
+        : verifyPasscode("shree2026", adminPassHash),
+    envPassSha: envPassChanged ? currentEnvSha : parsed.envPassSha,
+    passcodeCustomized,
   };
 
   return {
     state,
     needsSave:
-      !hasSecret || !hasVer || typeof parsed.mustChangePasscode !== "boolean",
+      !hasSecret ||
+      !hasVer ||
+      envPassChanged ||
+      typeof parsed.mustChangePasscode !== "boolean",
   };
 }
 

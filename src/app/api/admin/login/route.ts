@@ -33,7 +33,7 @@ export async function POST(request: Request) {
   if (!parsed.ok) return parsed.response;
 
   const username = (parsed.data.username || "").trim().toLowerCase();
-  const passcode = parsed.data.passcode || "";
+  const passcode = (parsed.data.passcode || "").trim();
 
   try {
     const store = await readStore();

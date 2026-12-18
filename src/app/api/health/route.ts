@@ -21,6 +21,7 @@ export async function GET() {
       enquiriesCount: enquiries.length,
       storageMode: getStorageMode(),
       secretConfigured,
+      envPasscodeConfigured: Boolean(process.env.ADMIN_PASSCODE?.trim()),
     });
   } catch {
     return NextResponse.json(
