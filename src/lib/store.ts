@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import fs from "fs/promises";
+import os from "os";
 import path from "path";
 import { DEFAULT_MODELS, DEFAULT_OFFER } from "@/data/defaults";
 import type {
@@ -9,10 +10,12 @@ import type {
   VehicleModel,
 } from "@/types/dealership";
 
-const DATA_DIR = path.join(process.cwd(), "data");
-const STORE_PATH = path.join(DATA_DIR, "store.json");
-const ENQUIRIES_PATH = path.join(DATA_DIR, "enquiries.json");
-const AUDIT_PATH = path.join(DATA_DIR, "audit.json");
+const LOCAL_DATA_DIR = path.join(process.cwd(), "data");
+const TMP_DATA_DIR = path.join(os.tmpdir(), "bajaj-shree-auto-data");
+
+const KV_STORE_KEY = "shree_auto:store:v1";
+const KV_ENQUIRIES_KEY = "shree_auto:enquiries:v1";
+const KV_AUDIT_KEY = "shree_auto:audit:v1";
 
 const MAX_ENQUIRIES = 1000;
 const MAX_AUDIT_ENTRIES = 200;
@@ -27,6 +30,7 @@ export interface StoreState {
 }
 
 let fileQueue: Promise<unknown> = Promise.resolve();
+let resolvedDataDir: string | null = null;
 
 function withFileLock<T>(task: () => Promise<T>): Promise<T> {
   const next = fileQueue.then(task, task);
@@ -35,6 +39,72 @@ function withFileLock<T>(task: () => Promise<T>): Promise<T> {
     () => undefined
   );
   return next;
+}
+
+function getRedisConfig(): { url: string; token: string } | null {
+  const url =
+    process.env.UPSTASH_REDIS_REST_URL?.trim() ||
+    process.env.KV_REST_API_URL?.trim();
+  const token =
+    process.env.UPSTASH_REDIS_REST_TOKEN?.trim() ||
+    process.env.KV_REST_API_TOKEN?.trim();
+  if (url && token) {
+    return { url: url.replace(/\/+$/, ""), token };
+  }
+  return null;
+}
+
+export function isRedisConfigured(): boolean {
+  return getRedisConfig() !== null;
+}
+
+export function getStorageMode(): "redis" | "tmp-ephemeral" | "filesystem" {
+  if (isRedisConfigured()) return "redis";
+  if (process.env.VERCEL === "1" || resolvedDataDir === TMP_DATA_DIR) {
+    return "tmp-ephemeral";
+  }
+  return "filesystem";
+}
+
+async function redisCommand<T = unknown>(
+  args: Array<string>
+): Promise<T | null> {
+  const cfg = getRedisConfig();
+  if (!cfg) return null;
+  const res = await fetch(cfg.url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${cfg.token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(args),
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw new Error(`Redis REST error (${res.status})`);
+  }
+  const data = (await res.json()) as { result?: T; error?: string };
+  if (data.error) {
+    throw new Error(`Redis error: ${data.error}`);
+  }
+  return data.result ?? null;
+}
+
+export async function claimReplayNonce(
+  nonce: string,
+  ttlMs: number
+): Promise<boolean> {
+  const cfg = getRedisConfig();
+  if (!cfg) return true;
+  const result = await redisCommand<string | null>([
+    "SET",
+    `shree_auto:nonce:${nonce}`,
+    "1",
+    "PX",
+    String(Math.max(1000, ttlMs)),
+    "NX",
+  ]);
+  return result === "OK";
 }
 
 export function hashPasscode(passcode: string): string {
@@ -52,17 +122,46 @@ export function verifyPasscode(passcode: string, stored: string): boolean {
   return crypto.timingSafeEqual(derived, original);
 }
 
-async function ensureDataDir() {
-  await fs.mkdir(DATA_DIR, { recursive: true });
+async function getWritableDataDir(): Promise<string> {
+  if (resolvedDataDir) return resolvedDataDir;
+
+  if (process.env.VERCEL !== "1") {
+    try {
+      await fs.mkdir(LOCAL_DATA_DIR, { recursive: true });
+      const probe = path.join(LOCAL_DATA_DIR, `.write-test-${process.pid}`);
+      await fs.writeFile(probe, "1", "utf-8");
+      await fs.unlink(probe);
+      resolvedDataDir = LOCAL_DATA_DIR;
+      return resolvedDataDir;
+    } catch {
+      // Fall back to /tmp if project directory is read-only
+    }
+  }
+
+  await fs.mkdir(TMP_DATA_DIR, { recursive: true });
+  resolvedDataDir = TMP_DATA_DIR;
+  return resolvedDataDir;
 }
 
-async function writeAtomicJson(targetPath: string, data: unknown): Promise<void> {
-  await ensureDataDir();
-  const tmpPath = `${targetPath}.${process.pid}.${crypto
-    .randomBytes(6)
-    .toString("hex")}.tmp`;
+async function writeAtomicJson(fileName: string, data: unknown): Promise<void> {
+  const dir = await getWritableDataDir();
+  const targetPath = path.join(dir, fileName);
+  const tmpPath = path.join(
+    dir,
+    `${fileName}.${process.pid}.${crypto.randomBytes(6).toString("hex")}.tmp`
+  );
   await fs.writeFile(tmpPath, JSON.stringify(data, null, 2), "utf-8");
   await fs.rename(tmpPath, targetPath);
+}
+
+async function readLocalJson<T>(fileName: string): Promise<T | null> {
+  try {
+    const dir = await getWritableDataDir();
+    const raw = await fs.readFile(path.join(dir, fileName), "utf-8");
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
 }
 
 function getInitialStore(): StoreState {
@@ -78,43 +177,83 @@ function getInitialStore(): StoreState {
   };
 }
 
+function normalizeStore(parsed: Partial<StoreState>): {
+  state: StoreState;
+  needsSave: boolean;
+} {
+  const hasSecret =
+    typeof parsed.sessionSecret === "string" &&
+    parsed.sessionSecret.length >= 32;
+  const hasVer =
+    typeof parsed.tokenVersion === "number" &&
+    Number.isInteger(parsed.tokenVersion) &&
+    parsed.tokenVersion >= 1;
+
+  const initial = getInitialStore();
+  const state: StoreState = {
+    models: Array.isArray(parsed.models) ? parsed.models : initial.models,
+    offer: parsed.offer ? parsed.offer : initial.offer,
+    adminPassHash: parsed.adminPassHash || initial.adminPassHash,
+    sessionSecret: hasSecret
+      ? (parsed.sessionSecret as string)
+      : initial.sessionSecret,
+    tokenVersion: hasVer ? (parsed.tokenVersion as number) : 1,
+    mustChangePasscode:
+      typeof parsed.mustChangePasscode === "boolean"
+        ? parsed.mustChangePasscode
+        : verifyPasscode(
+            "shree2026",
+            parsed.adminPassHash || initial.adminPassHash
+          ),
+  };
+
+  return {
+    state,
+    needsSave:
+      !hasSecret || !hasVer || typeof parsed.mustChangePasscode !== "boolean",
+  };
+}
+
 async function readStoreUnsafe(): Promise<StoreState> {
-  await ensureDataDir();
-  try {
-    const raw = await fs.readFile(STORE_PATH, "utf-8");
-    const parsed = JSON.parse(raw) as Partial<StoreState>;
-    const hasSecret =
-      typeof parsed.sessionSecret === "string" &&
-      parsed.sessionSecret.length >= 32;
-    const hasVer =
-      typeof parsed.tokenVersion === "number" &&
-      Number.isInteger(parsed.tokenVersion) &&
-      parsed.tokenVersion >= 1;
-
-    const initial = getInitialStore();
-    const state: StoreState = {
-      models: Array.isArray(parsed.models) ? parsed.models : initial.models,
-      offer: parsed.offer ? parsed.offer : initial.offer,
-      adminPassHash: parsed.adminPassHash || initial.adminPassHash,
-      sessionSecret: hasSecret
-        ? (parsed.sessionSecret as string)
-        : initial.sessionSecret,
-      tokenVersion: hasVer ? (parsed.tokenVersion as number) : 1,
-      mustChangePasscode:
-        typeof parsed.mustChangePasscode === "boolean"
-          ? parsed.mustChangePasscode
-          : verifyPasscode("shree2026", parsed.adminPassHash || initial.adminPassHash),
-    };
-
-    if (!hasSecret || !hasVer || typeof parsed.mustChangePasscode !== "boolean") {
-      await writeAtomicJson(STORE_PATH, state);
+  if (isRedisConfigured()) {
+    const raw = await redisCommand<string | null>(["GET", KV_STORE_KEY]);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw) as Partial<StoreState>;
+        const { state, needsSave } = normalizeStore(parsed);
+        if (needsSave) {
+          await redisCommand(["SET", KV_STORE_KEY, JSON.stringify(state)]);
+        }
+        return state;
+      } catch {
+        // Fall through to initialize fresh store
+      }
     }
-    return state;
-  } catch {
     const initial = getInitialStore();
-    await writeAtomicJson(STORE_PATH, initial);
+    await redisCommand(["SET", KV_STORE_KEY, JSON.stringify(initial)]);
     return initial;
   }
+
+  const parsed = await readLocalJson<Partial<StoreState>>("store.json");
+  if (parsed) {
+    const { state, needsSave } = normalizeStore(parsed);
+    if (needsSave) {
+      await writeAtomicJson("store.json", state);
+    }
+    return state;
+  }
+
+  const initial = getInitialStore();
+  await writeAtomicJson("store.json", initial);
+  return initial;
+}
+
+async function writeStoreUnsafe(state: StoreState): Promise<void> {
+  if (isRedisConfigured()) {
+    await redisCommand(["SET", KV_STORE_KEY, JSON.stringify(state)]);
+    return;
+  }
+  await writeAtomicJson("store.json", state);
 }
 
 export async function readStore(): Promise<StoreState> {
@@ -122,7 +261,7 @@ export async function readStore(): Promise<StoreState> {
 }
 
 export async function writeStore(state: StoreState): Promise<void> {
-  return withFileLock(() => writeAtomicJson(STORE_PATH, state));
+  return withFileLock(() => writeStoreUnsafe(state));
 }
 
 export async function updateStore(
@@ -131,20 +270,33 @@ export async function updateStore(
   return withFileLock(async () => {
     const current = await readStoreUnsafe();
     const updated = await mutator(current);
-    await writeAtomicJson(STORE_PATH, updated);
+    await writeStoreUnsafe(updated);
     return updated;
   });
 }
 
 async function readEnquiriesUnsafe(): Promise<EnquiryRecord[]> {
-  await ensureDataDir();
-  try {
-    const raw = await fs.readFile(ENQUIRIES_PATH, "utf-8");
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
+  if (isRedisConfigured()) {
+    const raw = await redisCommand<string | null>(["GET", KV_ENQUIRIES_KEY]);
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
   }
+
+  const parsed = await readLocalJson<EnquiryRecord[]>("enquiries.json");
+  return Array.isArray(parsed) ? parsed : [];
+}
+
+async function writeEnquiriesUnsafe(list: EnquiryRecord[]): Promise<void> {
+  if (isRedisConfigured()) {
+    await redisCommand(["SET", KV_ENQUIRIES_KEY, JSON.stringify(list)]);
+    return;
+  }
+  await writeAtomicJson("enquiries.json", list);
 }
 
 export async function readEnquiries(): Promise<EnquiryRecord[]> {
@@ -157,7 +309,7 @@ export async function appendEnquiry(
   return withFileLock(async () => {
     const list = await readEnquiriesUnsafe();
     const next = [record, ...list].slice(0, MAX_ENQUIRIES);
-    await writeAtomicJson(ENQUIRIES_PATH, next);
+    await writeEnquiriesUnsafe(next);
     return next;
   });
 }
@@ -166,20 +318,33 @@ export async function deleteEnquiry(id: string): Promise<EnquiryRecord[]> {
   return withFileLock(async () => {
     const list = await readEnquiriesUnsafe();
     const next = list.filter((item) => item.id !== id);
-    await writeAtomicJson(ENQUIRIES_PATH, next);
+    await writeEnquiriesUnsafe(next);
     return next;
   });
 }
 
 async function readAuditLogsUnsafe(): Promise<AuditLogEntry[]> {
-  await ensureDataDir();
-  try {
-    const raw = await fs.readFile(AUDIT_PATH, "utf-8");
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
+  if (isRedisConfigured()) {
+    const raw = await redisCommand<string | null>(["GET", KV_AUDIT_KEY]);
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
   }
+
+  const parsed = await readLocalJson<AuditLogEntry[]>("audit.json");
+  return Array.isArray(parsed) ? parsed : [];
+}
+
+async function writeAuditLogsUnsafe(list: AuditLogEntry[]): Promise<void> {
+  if (isRedisConfigured()) {
+    await redisCommand(["SET", KV_AUDIT_KEY, JSON.stringify(list)]);
+    return;
+  }
+  await writeAtomicJson("audit.json", list);
 }
 
 export async function readAuditLogs(): Promise<AuditLogEntry[]> {
@@ -191,16 +356,20 @@ export async function appendAuditLog(
   ip: string,
   detail: string
 ): Promise<void> {
-  await withFileLock(async () => {
-    const list = await readAuditLogsUnsafe();
-    const entry: AuditLogEntry = {
-      id: `aud-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`,
-      action,
-      ip,
-      detail: detail.slice(0, 200),
-      createdAt: new Date().toISOString(),
-    };
-    const next = [entry, ...list].slice(0, MAX_AUDIT_ENTRIES);
-    await writeAtomicJson(AUDIT_PATH, next);
-  });
+  try {
+    await withFileLock(async () => {
+      const list = await readAuditLogsUnsafe();
+      const entry: AuditLogEntry = {
+        id: `aud-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`,
+        action,
+        ip,
+        detail: detail.slice(0, 200),
+        createdAt: new Date().toISOString(),
+      };
+      const next = [entry, ...list].slice(0, MAX_AUDIT_ENTRIES);
+      await writeAuditLogsUnsafe(next);
+    });
+  } catch {
+    // Audit log write failure must never block core auth or enquiry flows
+  }
 }

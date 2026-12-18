@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
 import { DEALERSHIP, buildWhatsAppUrl } from "@/data/dealership";
-import { isAdminAuthenticated } from "@/lib/auth";
+import { MissingStatelessSecretError, isAdminAuthenticated } from "@/lib/auth";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import {
   readJsonBodyWithLimit,
@@ -195,7 +195,13 @@ export async function POST(request: Request) {
       mailtoUrl,
       whatsappUrl: buildWhatsAppUrl(summaryText),
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof MissingStatelessSecretError) {
+      return NextResponse.json(
+        { ok: false, error: err.message },
+        { status: 503 }
+      );
+    }
     return NextResponse.json(
       { ok: false, error: "Unable to save booking request." },
       { status: 500 }

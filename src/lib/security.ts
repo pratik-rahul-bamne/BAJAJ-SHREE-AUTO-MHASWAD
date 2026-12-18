@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { getSessionSecret } from "@/lib/auth";
+import { claimReplayNonce, isRedisConfigured } from "@/lib/store";
 
 export function sanitizeText(value: unknown, maxLen: number): string {
   if (typeof value !== "string") return "";
@@ -218,9 +219,23 @@ export async function verifyChallengeToken(
       return { ok: false, error: "Verification expired. Please try again." };
     }
 
+    if (isRedisConfigured()) {
+      const fresh = await claimReplayNonce(parsed.nonce, parsed.exp - now);
+      if (!fresh) {
+        return {
+          ok: false,
+          error: "Duplicate submission detected. Please refresh.",
+        };
+      }
+      return { ok: true };
+    }
+
     if (usedNonces.size > 500) pruneUsedNonces(now);
     if (usedNonces.has(parsed.nonce)) {
-      return { ok: false, error: "Duplicate submission detected. Please refresh." };
+      return {
+        ok: false,
+        error: "Duplicate submission detected. Please refresh.",
+      };
     }
     if (usedNonces.size >= MAX_NONCES) {
       pruneUsedNonces(now);

@@ -162,8 +162,8 @@ export function AdminModal() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, passcode }),
       });
-      const data = await res.json();
-      if (res.ok) {
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.ok) {
         setIsAdminLoggedIn(true);
         setMustChangePasscode(Boolean(data.mustChangePasscode));
         if (data.mustChangePasscode) {
@@ -171,11 +171,15 @@ export function AdminModal() {
         }
         setUsername("");
         setPasscode("");
+      } else if (data?.error) {
+        setLoginError(data.error);
+      } else if (res.status >= 500) {
+        setLoginError("Server configuration error while signing in.");
       } else {
-        setLoginError(data.error || "Invalid credentials.");
+        setLoginError("Invalid credentials.");
       }
     } catch {
-      setLoginError("Invalid credentials.");
+      setLoginError("Network error while signing in.");
     }
   }
 

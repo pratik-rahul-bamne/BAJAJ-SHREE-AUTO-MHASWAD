@@ -17,6 +17,13 @@ function pruneExpired(now: number) {
 }
 
 export function getClientIp(request: Request): string {
+  if (process.env.VERCEL === "1") {
+    const vercelIp =
+      request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
+      request.headers.get("x-real-ip")?.trim();
+    if (vercelIp) return vercelIp.slice(0, 64);
+  }
+
   const trustProxy = process.env.TRUST_PROXY === "true";
 
   if (trustProxy) {

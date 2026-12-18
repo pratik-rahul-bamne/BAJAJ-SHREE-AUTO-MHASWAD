@@ -62,11 +62,11 @@ export function BookingModal() {
   async function refreshChallenge() {
     try {
       const res = await fetch("/api/challenge", { cache: "no-store" });
-      if (res.ok) {
-        const data = await res.json();
-        if (typeof data.token === "string") {
-          setChallengeToken(data.token);
-        }
+      const data = await res.json().catch(() => null);
+      if (res.ok && data && typeof data.token === "string") {
+        setChallengeToken(data.token);
+      } else if (data?.error) {
+        setErrorMsg(data.error);
       }
     } catch {
       // Ignore offline fetch failure
@@ -166,9 +166,9 @@ export function BookingModal() {
           turnstileToken,
         }),
       });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        setErrorMsg(data.error || "Unable to submit booking request.");
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        setErrorMsg(data?.error || "Unable to submit booking request.");
         refreshChallenge();
         if (window.turnstile && turnstileWidgetId.current) {
           window.turnstile.reset(turnstileWidgetId.current);

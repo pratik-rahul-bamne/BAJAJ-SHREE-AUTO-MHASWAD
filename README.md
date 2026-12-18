@@ -79,7 +79,7 @@ src/
    npm run build
    npm run start
    ```
-   > **Note on Hosting:** Because `src/lib/store.ts` persists JSON files under `data/`, deploy on a persistent Node.js host/VPS (or Docker volume). If deploying to a read-only serverless host like Vercel, replace `src/lib/store.ts` with a managed database (e.g. Supabase/Postgres or Redis).
+   > **Note on Hosting:** On a Node.js host/VPS/Docker volume, data persists under `/data/`. On serverless hosts like **Vercel**, set `ADMIN_SESSION_SECRET` + `ADMIN_PASSCODE` in Vercel Environment Variables and attach **Upstash Redis** (`UPSTASH_REDIS_REST_URL` & `UPSTASH_REDIS_REST_TOKEN`, or `KV_REST_API_URL` & `KV_REST_API_TOKEN`) from Vercel Marketplace so inventory, offers, admin credentials, and enquiries persist across serverless instances. Without Redis on Vercel, storage falls back to ephemeral `/tmp` per instance.
 
 ---
 

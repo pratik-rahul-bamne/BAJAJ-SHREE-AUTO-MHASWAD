@@ -1,13 +1,30 @@
 import crypto from "crypto";
 import { cookies } from "next/headers";
-import { readStore } from "@/lib/store";
+import { isRedisConfigured, readStore } from "@/lib/store";
 
 export const ADMIN_COOKIE_NAME = "shree_admin_session";
+
+export class MissingStatelessSecretError extends Error {
+  constructor() {
+    super(
+      "Server setup required: set ADMIN_SESSION_SECRET (16+ chars) or connect Upstash Redis in Vercel Environment Variables."
+    );
+    this.name = "MissingStatelessSecretError";
+  }
+}
+
+export function hasStatelessSessionSecret(): boolean {
+  const envSecret = process.env.ADMIN_SESSION_SECRET?.trim();
+  return Boolean(envSecret && envSecret.length >= 16);
+}
 
 export async function getSessionSecret(): Promise<string> {
   const envSecret = process.env.ADMIN_SESSION_SECRET?.trim();
   if (envSecret && envSecret.length >= 16) {
     return envSecret;
+  }
+  if (process.env.VERCEL === "1" && !isRedisConfigured()) {
+    throw new MissingStatelessSecretError();
   }
   const store = await readStore();
   return store.sessionSecret;
@@ -36,22 +53,20 @@ export async function verifyAdminToken(
   if (parts.length !== 2) return false;
   const [encoded, sig] = parts;
 
-  const store = await readStore();
-  const envSecret = process.env.ADMIN_SESSION_SECRET?.trim();
-  const secret =
-    envSecret && envSecret.length >= 16 ? envSecret : store.sessionSecret;
-
-  const expected = crypto
-    .createHmac("sha256", secret)
-    .update(encoded)
-    .digest("base64url");
-
-  const sigBuf = Buffer.from(sig);
-  const expBuf = Buffer.from(expected);
-  if (sigBuf.length !== expBuf.length) return false;
-  if (!crypto.timingSafeEqual(sigBuf, expBuf)) return false;
-
   try {
+    const store = await readStore();
+    const secret = await getSessionSecret();
+
+    const expected = crypto
+      .createHmac("sha256", secret)
+      .update(encoded)
+      .digest("base64url");
+
+    const sigBuf = Buffer.from(sig);
+    const expBuf = Buffer.from(expected);
+    if (sigBuf.length !== expBuf.length) return false;
+    if (!crypto.timingSafeEqual(sigBuf, expBuf)) return false;
+
     const parsed = JSON.parse(
       Buffer.from(encoded, "base64url").toString("utf-8")
     ) as { role?: string; ver?: number; exp?: number };

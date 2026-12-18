@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   ADMIN_COOKIE_NAME,
+  MissingStatelessSecretError,
   createAdminToken,
   isHttpsRequest,
 } from "@/lib/auth";
@@ -34,33 +35,46 @@ export async function POST(request: Request) {
   const username = (parsed.data.username || "").trim().toLowerCase();
   const passcode = parsed.data.passcode || "";
 
-  const store = await readStore();
-  if (username !== "admin" || !verifyPasscode(passcode, store.adminPassHash)) {
-    await appendAuditLog(
-      "LOGIN_FAILED",
-      ip,
-      `Failed login attempt for username "${username || "(empty)"}"`
-    );
+  try {
+    const store = await readStore();
+    if (username !== "admin" || !verifyPasscode(passcode, store.adminPassHash)) {
+      await appendAuditLog(
+        "LOGIN_FAILED",
+        ip,
+        `Failed login attempt for username "${username || "(empty)"}"`
+      );
+      return NextResponse.json(
+        { ok: false, error: "Invalid credentials." },
+        { status: 401 }
+      );
+    }
+
+    const token = await createAdminToken(store.tokenVersion);
+    await appendAuditLog("LOGIN_SUCCESS", ip, "Admin signed in");
+
+    const response = NextResponse.json({
+      ok: true,
+      authenticated: true,
+      mustChangePasscode: store.mustChangePasscode,
+    });
+    response.cookies.set(ADMIN_COOKIE_NAME, token, {
+      httpOnly: true,
+      sameSite: "strict",
+      secure: isHttpsRequest(request),
+      path: "/",
+      maxAge: 60 * 60 * 24,
+    });
+    return response;
+  } catch (err) {
+    if (err instanceof MissingStatelessSecretError) {
+      return NextResponse.json(
+        { ok: false, error: err.message },
+        { status: 503 }
+      );
+    }
     return NextResponse.json(
-      { ok: false, error: "Invalid credentials." },
-      { status: 401 }
+      { ok: false, error: "Server storage error during login." },
+      { status: 500 }
     );
   }
-
-  const token = await createAdminToken(store.tokenVersion);
-  await appendAuditLog("LOGIN_SUCCESS", ip, "Admin signed in");
-
-  const response = NextResponse.json({
-    ok: true,
-    authenticated: true,
-    mustChangePasscode: store.mustChangePasscode,
-  });
-  response.cookies.set(ADMIN_COOKIE_NAME, token, {
-    httpOnly: true,
-    sameSite: "strict",
-    secure: isHttpsRequest(request),
-    path: "/",
-    maxAge: 60 * 60 * 24,
-  });
-  return response;
 }
