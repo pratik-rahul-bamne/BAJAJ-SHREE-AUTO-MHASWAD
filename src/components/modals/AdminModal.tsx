@@ -893,7 +893,7 @@ export function AdminModal() {
                   <div>
                     <div className="text-sm font-bold">Reset Default Data</div>
                     <div className="text-xs text-neutral-400">
-                      Restore original models and ₹15,999* Dhamaka Offer.
+                      Restore default vehicles and showroom offer notice.
                     </div>
                   </div>
                   <button

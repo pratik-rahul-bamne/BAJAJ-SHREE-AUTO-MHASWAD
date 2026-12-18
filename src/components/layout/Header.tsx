@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Menu } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 
 export function Header() {
@@ -12,35 +12,47 @@ export function Header() {
   const closeMobileMenu = () => setMobileOpen(false);
 
   return (
-    <header className="sticky top-0 z-40 bg-[#0D0D0D] text-white border-b border-white/10">
+    <header className="sticky top-0 z-40 bg-[#0D0D0D] text-white border-b border-[#073B91]/40 shadow-md">
       {offer.bannerVisible && (
         <div
           id="liveOfferBanner"
-          className="bg-[#C6922B] text-[#0D0D0D] text-[10px] sm:text-xs font-bold tracking-[0.12em] uppercase py-1.5 px-3 text-center leading-snug"
+          className="bg-[#073B91] text-white text-[10px] sm:text-xs font-bold tracking-[0.12em] uppercase py-1.5 px-3 text-center leading-snug border-b border-[#C6922B]/50"
         >
-          <span id="bannerText">{offer.bannerText}</span>
+          <a href="#offers" className="hover:text-[#FFD600] transition-colors">
+            <span id="bannerText">{offer.bannerText}</span>
+          </a>
         </div>
       )}
 
-      <div className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        <a href="#home" className="flex items-center gap-3 min-w-0">
-          <div className="w-8 h-8 border border-[#C6922B] flex items-center justify-center shrink-0">
-            <span className="font-serif-display font-bold text-[#C6922B] text-base leading-none">
-              B
-            </span>
+      <div className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-3">
+        <a
+          href="#home"
+          className="flex items-center gap-2.5 sm:gap-3 min-w-0 shrink-0"
+        >
+          <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-black border border-[#C6922B]/60 p-0.5 flex items-center justify-center shrink-0 overflow-hidden shadow">
+            <img
+              src="/assets/images/shree-auto-logo.webp"
+              alt="Bajaj Shree Auto Mhaswad official dealership logo with Bajaj emblem"
+              width={56}
+              height={56}
+              className="w-full h-full object-contain"
+            />
           </div>
-          <div className="truncate">
+          <div className="min-w-0">
             <div className="font-serif-display text-sm sm:text-base font-bold tracking-wide text-white truncate">
               Bajaj Shree Auto
             </div>
-            <div className="text-[9px] uppercase tracking-[0.26em] text-[#C6922B]">
-              Mhaswad &bull; Est. Satara
+            <div className="text-[9px] sm:text-[10px] uppercase tracking-[0.24em] text-[#C6922B] font-semibold truncate">
+              Mhaswad &bull; Bajaj Dealership
             </div>
           </div>
         </a>
 
-        <div className="flex items-center gap-5 lg:gap-7 shrink-0">
-          <nav className="hidden lg:flex items-center gap-6 text-neutral-300">
+        <div className="flex items-center gap-3 lg:gap-5 shrink-0">
+          <nav
+            aria-label="Primary Navigation"
+            className="hidden lg:flex items-center gap-5 xl:gap-6 text-neutral-200"
+          >
             <a href="#home" className="nav-item active hover:text-white">
               {t.navHome}
             </a>
@@ -48,17 +60,20 @@ export function Header() {
               {t.navAbout}
             </a>
             <a href="#models" className="nav-item hover:text-white">
-              {t.navModels}
+              {t.navVehicles}
             </a>
-            <a href="#gallery" className="nav-item hover:text-white">
-              {t.navGallery}
+            <a href="#finance" className="nav-item hover:text-[#C6922B]">
+              {t.navFinance}
+            </a>
+            <a href="#offers" className="nav-item hover:text-[#C6922B]">
+              {t.navOffers}
             </a>
             <a href="#contact" className="nav-item hover:text-white">
               {t.navContact}
             </a>
           </nav>
 
-          <div className="flex items-center gap-2 sm:gap-2.5">
+          <div className="flex items-center gap-2">
             <button
               id="langToggleBtn"
               type="button"
@@ -70,7 +85,7 @@ export function Header() {
             <button
               type="button"
               onClick={openAdminModal}
-              className="btn-crimson px-3.5 sm:px-4 py-2 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.16em] cursor-pointer"
+              className="bg-[#073B91] hover:bg-[#0A4CB8] text-white border border-white/20 px-3 sm:px-3.5 py-2 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] transition-colors cursor-pointer"
             >
               Admin
             </button>
@@ -79,9 +94,13 @@ export function Header() {
               type="button"
               aria-label="Toggle Menu"
               onClick={() => setMobileOpen((prev) => !prev)}
-              className="lg:hidden p-2 border border-white/20 text-neutral-200 hover:bg-white/10"
+              className="lg:hidden p-2 border border-white/20 text-neutral-200 hover:bg-white/10 cursor-pointer"
             >
-              <Menu className="w-4 h-4" />
+              {mobileOpen ? (
+                <X className="w-4 h-4" />
+              ) : (
+                <Menu className="w-4 h-4" />
+              )}
             </button>
           </div>
         </div>
@@ -111,14 +130,21 @@ export function Header() {
             onClick={closeMobileMenu}
             className="block py-2 text-neutral-200 hover:text-[#C6922B]"
           >
-            {t.navModels}
+            {t.navVehicles}
           </a>
           <a
-            href="#gallery"
+            href="#finance"
             onClick={closeMobileMenu}
-            className="block py-2 text-neutral-200 hover:text-[#C6922B]"
+            className="block py-2 text-[#C6922B] font-bold hover:text-white"
           >
-            {t.navGallery}
+            {t.navFinance}
+          </a>
+          <a
+            href="#offers"
+            onClick={closeMobileMenu}
+            className="block py-2 text-[#C6922B] font-bold hover:text-white"
+          >
+            {t.navOffers}
           </a>
           <a
             href="#contact"
@@ -133,7 +159,7 @@ export function Header() {
               closeMobileMenu();
               openBookingModal("Bajaj Chetak 3502");
             }}
-            className="w-full mt-2 py-2.5 btn-crimson font-bold uppercase tracking-[0.16em]"
+            className="w-full mt-2 py-2.5 btn-crimson font-bold uppercase tracking-[0.16em] cursor-pointer"
           >
             {t.btnBookNow}
           </button>

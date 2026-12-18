@@ -10,11 +10,77 @@ export const IMAGE_BANK: Record<ImagePresetKey, string> = {
   bank3503: "/assets/images/chetak-3503.jpg",
   bankExploded: "/assets/images/exploded.jpg",
   bankCockpit: "/assets/images/cockpit.jpg",
-  bankCrest: "/assets/images/crest.jpg",
+  bankCrest: "/assets/images/shree-auto-logo.webp",
   bankRedBike: "/assets/images/pulsar-red.jpg",
   bankBlueBike: "/assets/images/pulsar-blue.jpg",
   bankBlackBike: "/assets/images/bajaj-black.jpg",
 };
+
+export interface OfferCardItem {
+  id: string;
+  badge: string;
+  title: string;
+  modelName: string;
+  image: string;
+  imageAlt: string;
+  description: string;
+  benefits: string[];
+  approvalNote: string;
+}
+
+export const OFFER_CARDS: OfferCardItem[] = [
+  {
+    id: "offer-chetak-3502",
+    badge: "Chetak 3502 • Showroom Placeholder",
+    title: "Chetak 3502 Dealership Offer",
+    modelName: "Bajaj Chetak 3502",
+    image: "/assets/images/chetak-3502.jpg",
+    imageAlt: "Bajaj Chetak 3502 Electric Scooter at Shree Auto Mhaswad",
+    description:
+      "Editable offer placeholder for Chetak 3502. Confirm current showroom booking terms and dealership-approved benefits directly with our team.",
+    benefits: [
+      "Priority showroom booking enquiry & colour guidance",
+      "Verified 153 km* IDC range & 3.5 kWh Li-ion specification briefing",
+      "On-spot finance desk consultation at Mhaswad showroom",
+    ],
+    approvalNote:
+      "Dealership-approved offer confirmation required before final booking.",
+  },
+  {
+    id: "offer-chetak-3503",
+    badge: "Chetak 3503 • Showroom Placeholder",
+    title: "Chetak 3503 Electric Showcase Offer",
+    modelName: "Bajaj Chetak 3503",
+    image: "/assets/images/chetak-3503.jpg",
+    imageAlt: "Bajaj Chetak 3503 Cyber White Electric Scooter",
+    description:
+      "Editable offer placeholder for Chetak 3503. Contact our Mhaswad sales desk to verify active dealership offers and delivery timelines.",
+    benefits: [
+      "Full steel body & 35L under-seat storage inspection",
+      "Assistance with documentation & showroom finance team",
+      "Direct WhatsApp quote from Shree Auto booking executives",
+    ],
+    approvalNote:
+      "Dealership-approved offer confirmation required; contact showroom for latest details.",
+  },
+  {
+    id: "offer-bajaj-motorcycles",
+    badge: "Motorcycles • Showroom Placeholder",
+    title: "Bajaj Motorcycles & Commuter Benefits",
+    modelName: "Bajaj Pulsar N150",
+    image: "/assets/images/pulsar-red.jpg",
+    imageAlt: "Bajaj Pulsar N150 Motorcycle Showcase",
+    description:
+      "Editable offer placeholder covering Pulsar N150, Pulsar Series, and commuter motorcycles. Speak with our team for current dealership schemes.",
+    benefits: [
+      "Live showroom availability check across Mhaswad branches",
+      "Model comparison & variant walk-through with booking staff",
+      "Dedicated finance team guidance from enquiry to delivery",
+    ],
+    approvalNote:
+      "Dealership-approved offer confirmation required; schemes vary by model and date.",
+  },
+];
 
 export const DEFAULT_MODELS: VehicleModel[] = [
   {
@@ -27,7 +93,7 @@ export const DEFAULT_MODELS: VehicleModel[] = [
     brakes: "Front Disc CBS",
     storage: '35L • 5" TFT',
     warranty: "3 Yr / 50,000 km",
-    offer: "₹15,999* Down Pay",
+    offer: "Showroom Offer",
     status: "Available",
     preset: "bank3502",
     desc: "All-metal IP67 steel body with turn-by-turn navigation, Eco & Sport modes, and Hill Hold Assist.",
@@ -42,7 +108,7 @@ export const DEFAULT_MODELS: VehicleModel[] = [
     brakes: "130mm Drum CBS",
     storage: "35L • Bluetooth",
     warranty: "3 Yr / 50,000 km",
-    offer: "₹15,999* Down Pay",
+    offer: "Showroom Offer",
     status: "Available",
     preset: "bank3503",
     desc: "Full steel body, call/message & music alerts, Reverse Mode, and effortless everyday charging.",
@@ -55,7 +121,7 @@ export const DEFAULT_MODELS: VehicleModel[] = [
     range: "Showroom Stock",
     speed: "Streetfighter",
     brakes: "Ask Showroom",
-    storage: "Easy Finance",
+    storage: "Finance Desk Ready",
     warranty: "Bajaj Standard",
     offer: "Finance Ready",
     status: "Available",
@@ -70,12 +136,12 @@ export const DEFAULT_MODELS: VehicleModel[] = [
     range: "Multiple Variants",
     speed: "Sporty Tuning",
     brakes: "Ask Showroom",
-    storage: "Minimal Docs Loan",
+    storage: "Showroom Support",
     warranty: "Bajaj Standard",
     offer: "Showroom Offer",
     status: "Available",
     preset: "bankBlueBike",
-    desc: "Iconic Pulsar performance lineup available at Bajaj Shree Auto Mhaswad with instant loan options.",
+    desc: "Iconic Pulsar performance lineup available at Bajaj Shree Auto Mhaswad with dealership finance guidance.",
   },
   {
     id: "bajaj-commuter",
@@ -87,7 +153,7 @@ export const DEFAULT_MODELS: VehicleModel[] = [
     brakes: "Ask Showroom",
     storage: "Shriram Finance",
     warranty: "Bajaj Standard",
-    offer: "Low Down Pay",
+    offer: "Showroom Offer",
     status: "Available",
     preset: "bankBlackBike",
     desc: "Reliable daily commuters built for efficiency and comfort. Call our booking desk for live availability.",
@@ -95,12 +161,12 @@ export const DEFAULT_MODELS: VehicleModel[] = [
 ];
 
 export const DEFAULT_OFFER: LiveOffer = {
-  badge: "Dhamaka Offer",
-  amount: "₹15,999*",
+  badge: "Showroom Offer Notice",
+  amount: "Confirm Offer at Showroom",
   subtext:
-    "आता नवीन गाडी घेण्याचे स्वप्न होणार पूर्ण! आजच घरी न्या तुमची आवडती गाडी.",
+    "Editable offer details — contact Bajaj Shree Auto, Mhaswad for dealership-approved offers on Chetak Electric & Bajaj motorcycles.",
   bannerText:
-    "DHAMAKA OFFER: Bajaj Chetak Electric starting at ₹15,999* Down Payment • All Bajaj Motorcycles Available",
+    "EXCLUSIVE OFFERS AT SHREE AUTO • Explore the latest dealership offers & finance assistance in Mhaswad",
   bannerVisible: true,
 };
 

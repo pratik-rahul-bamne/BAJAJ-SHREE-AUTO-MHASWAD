@@ -3,9 +3,10 @@ export type Lang = "en" | "mr";
 export const TRANSLATIONS = {
   en: {
     navHome: "Home",
-    navAbout: "About",
-    navModels: "Models",
-    navGallery: "Gallery",
+    navAbout: "About Us",
+    navVehicles: "Our Vehicles",
+    navFinance: "Finance",
+    navOffers: "Offers",
     navContact: "Contact",
     btnBookNow: "Book Now",
     heroEyebrow: "Authorized Bajaj Showroom • Mhaswad",
@@ -14,8 +15,9 @@ export const TRANSLATIONS = {
   mr: {
     navHome: "होम",
     navAbout: "आमच्याबद्दल",
-    navModels: "मॉडेल्स",
-    navGallery: "गॅलरी",
+    navVehicles: "आमची वाहने",
+    navFinance: "फायनान्स",
+    navOffers: "ऑफर्स",
     navContact: "संपर्क",
     btnBookNow: "बुकिंग करा",
     heroEyebrow: "अधिकृत बजाज शोरूम • म्हसवड",

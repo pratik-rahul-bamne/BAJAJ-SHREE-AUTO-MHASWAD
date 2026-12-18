@@ -14,7 +14,7 @@ export function HeroSection() {
     >
       <div className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
-          {/* Left Zone: Editorial Serif Title + Offer + Dual CTAs */}
+          {/* Left Zone: Editorial Serif Title + Dealership Highlight + Dual CTAs */}
           <div className="lg:col-span-5 space-y-6">
             <div className="flex items-center gap-3">
               <span className="w-8 h-px bg-[#C6922B]" />
@@ -30,18 +30,19 @@ export function HeroSection() {
               </p>
             </div>
 
-            <div className="pt-2 border-t border-white/15">
-              <div className="eyebrow text-neutral-400">
-                Starting Down Payment
+            <div className="pt-3 border-t border-white/15">
+              <div className="eyebrow text-[#C6922B]">
+                {offer.badge}
               </div>
               <div
                 id="heroOfferPrice"
-                className="mt-1 font-serif-display text-3xl sm:text-4xl font-bold text-[#C81D25] tabular-nums"
+                className="mt-1 font-serif-display text-2xl sm:text-3xl font-bold text-white"
               >
                 {offer.amount}
               </div>
-              <div className="text-xs text-neutral-400 mt-1">
-                Minimal Documentation &bull; Instant Loan Approval &bull; Mhaswad
+              <div className="text-xs text-neutral-400 mt-1.5">
+                3.5 kWh Li-ion &bull; 3 Yr / 50,000 km Standard Warranty &bull;
+                Mhaswad
               </div>
             </div>
 
@@ -53,10 +54,16 @@ export function HeroSection() {
               >
                 <span>{t.btnBookNow}</span>
               </button>
+              <a
+                href="#offers"
+                className="px-6 py-3.5 bg-[#073B91] hover:bg-[#0A4CB8] border border-white/20 text-white text-xs font-bold uppercase tracking-[0.18em] transition-colors"
+              >
+                Explore Offers
+              </a>
               <button
                 type="button"
                 onClick={() => openLightboxByIndex(0)}
-                className="px-6 py-3.5 border border-white/30 bg-[#1A1A1D] hover:border-[#C6922B] hover:text-[#C6922B] text-white text-xs font-bold uppercase tracking-[0.18em] transition-colors cursor-pointer"
+                className="px-5 py-3.5 border border-white/30 bg-[#1A1A1D] hover:border-[#C6922B] hover:text-[#C6922B] text-white text-xs font-bold uppercase tracking-[0.18em] transition-colors cursor-pointer"
               >
                 View in 360&deg;
               </button>

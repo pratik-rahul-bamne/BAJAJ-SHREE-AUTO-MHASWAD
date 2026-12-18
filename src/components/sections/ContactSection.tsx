@@ -9,11 +9,13 @@ export function ContactSection() {
     >
       <div className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
         <div className="lg:col-span-4 flex flex-col items-center text-center">
-          <div className="p-2 border border-[#C6922B]/40 bg-[#141414]">
+          <div className="p-2 border border-[#C6922B]/50 bg-[#141414] rounded-sm">
             <img
               src={IMAGE_BANK.bankCrest}
-              alt="Bajaj Shree Auto Mhaswad Crest"
-              className="w-60 sm:w-64 h-auto object-cover"
+              alt="Bajaj Shree Auto Mhaswad official dealership logo featuring Bajaj emblem"
+              width={256}
+              height={256}
+              className="w-56 sm:w-64 h-56 sm:h-64 object-contain"
             />
           </div>
           <p className="mt-4 text-xs text-neutral-400 max-w-xs">

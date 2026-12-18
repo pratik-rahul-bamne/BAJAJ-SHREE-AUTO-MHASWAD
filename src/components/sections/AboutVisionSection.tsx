@@ -37,11 +37,11 @@ export function AboutVisionSection() {
             </div>
           </div>
           <div>
-            <div className="font-serif-display text-3xl sm:text-4xl font-bold text-[#C81D25] tabular-nums">
-              ₹15,999*
+            <div className="font-serif-display text-3xl sm:text-4xl font-bold text-[#073B91] tabular-nums">
+              2 BRANCHES
             </div>
             <div className="eyebrow text-neutral-600 mt-1.5">
-              Dhamaka Down Payment
+              Mayni Chowk &amp; Pune-Satara Rd
             </div>
           </div>
         </div>
