@@ -8,6 +8,15 @@
   --crimson: #C81D25;
   --crimson-dark: #A6151C;
   --gold: #C6922B;
+  --gold-accessible: #9A6B13;
+  --brand-blue: #073B91;
+  --brand-navy: #061326;
+  --electric-cyan: #16C8E5;
+  --header-offset: 7.5rem;
+}
+
+html {
+  scroll-padding-top: var(--header-offset);
 }
 
 html,
@@ -15,6 +24,17 @@ body {
   overflow-x: hidden;
   max-width: 100%;
   overscroll-behavior-x: none;
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
 }
 
 body {
@@ -187,4 +207,27 @@ input[type="range"] {
 .editorial-card:hover {
   transform: translateY(-4px);
   box-shadow: 0 18px 40px rgba(13, 13, 13, 0.10);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-drift,
+  .auto-assembled,
+  .auto-exploded,
+  .auto-pins,
+  .pin-pulse {
+    animation: none !important;
+  }
+  .auto-exploded,
+  .auto-pins {
+    opacity: 0 !important;
+  }
+  .auto-assembled {
+    opacity: 1 !important;
+  }
+  .editorial-card,
+  .btn-crimson,
+  .nav-item::after {
+    transition: none !important;
+    transform: none !important;
+  }
 }

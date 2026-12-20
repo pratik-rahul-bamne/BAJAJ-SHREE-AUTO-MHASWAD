@@ -16,8 +16,17 @@ import {
   appendEnquiry,
   deleteEnquiry,
   readEnquiries,
+  readStore,
+  updateEnquiryStatus,
 } from "@/lib/store";
-import type { EnquiryRecord } from "@/types/dealership";
+import type { EnquiryRecord, EnquiryStatus } from "@/types/dealership";
+
+const ALLOWED_ENQUIRY_STATUSES = new Set<EnquiryStatus>([
+  "New",
+  "Contacted",
+  "Follow-up",
+  "Closed",
+]);
 
 interface EnquiryPayload {
   name?: string;
@@ -40,6 +49,54 @@ export async function GET() {
     );
   }
   const enquiries = await readEnquiries();
+  return NextResponse.json({ ok: true, enquiries });
+}
+
+export async function PATCH(request: Request) {
+  const csrfError = verifySameOrigin(request);
+  if (csrfError) return csrfError;
+
+  if (!(await isAdminAuthenticated())) {
+    return NextResponse.json(
+      { ok: false, error: "Unauthorized" },
+      { status: 401 }
+    );
+  }
+
+  const parsed = await readJsonBodyWithLimit<{
+    id?: string;
+    status?: string;
+    adminNote?: string;
+  }>(request, 4096);
+  if (!parsed.ok) return parsed.response;
+
+  const id = parsed.data.id?.trim() || "";
+  if (!ENQUIRY_ID_PATTERN.test(id)) {
+    return NextResponse.json(
+      { ok: false, error: "Valid enquiry id is required." },
+      { status: 400 }
+    );
+  }
+
+  const status = parsed.data.status as EnquiryStatus;
+  if (!ALLOWED_ENQUIRY_STATUSES.has(status)) {
+    return NextResponse.json(
+      { ok: false, error: "Invalid enquiry status." },
+      { status: 400 }
+    );
+  }
+
+  const adminNote =
+    parsed.data.adminNote !== undefined
+      ? sanitizeText(parsed.data.adminNote, 300)
+      : undefined;
+
+  const enquiries = await updateEnquiryStatus(id, status, adminNote);
+  await appendAuditLog(
+    "ENQUIRY_STATUS_UPDATED",
+    getClientIp(request),
+    `Marked enquiry ${id} as ${status}`
+  );
   return NextResponse.json({ ok: true, enquiries });
 }
 
@@ -143,13 +200,17 @@ export async function POST(request: Request) {
       message ? `\nMessage: ${message}` : ""
     }`;
 
+    const currentStore = await readStore();
     let emailSent = false;
     const smtpHost = process.env.SMTP_HOST?.trim();
     const smtpUser = process.env.SMTP_USER?.trim();
     const smtpPass = process.env.SMTP_PASS?.trim();
     const smtpPort = Number(process.env.SMTP_PORT || "587");
     const smtpSecure = process.env.SMTP_SECURE === "true";
-    const toEmail = process.env.ENQUIRY_TO_EMAIL?.trim() || DEALERSHIP.email;
+    const toEmail =
+      process.env.ENQUIRY_TO_EMAIL?.trim() ||
+      currentStore.contact.email ||
+      DEALERSHIP.email;
     const fromEmail = process.env.ENQUIRY_FROM_EMAIL?.trim() || smtpUser;
 
     if (smtpHost && smtpUser && smtpPass && fromEmail) {
@@ -179,12 +240,14 @@ export async function POST(request: Request) {
       model,
       color,
       message: message || undefined,
+      status: "New",
       emailSent,
       createdAt: new Date().toISOString(),
     };
     await appendEnquiry(record);
 
-    const mailtoUrl = `${DEALERSHIP.emailHref}?subject=${encodeURIComponent(
+    const targetEmail = currentStore.contact.email || DEALERSHIP.email;
+    const mailtoUrl = `mailto:${targetEmail}?subject=${encodeURIComponent(
       `New Enquiry: ${model} - ${name}`
     )}&body=${encodeURIComponent(summaryText)}`;
 
@@ -193,7 +256,10 @@ export async function POST(request: Request) {
       enquiry: record,
       emailSent,
       mailtoUrl,
-      whatsappUrl: buildWhatsAppUrl(summaryText),
+      whatsappUrl: buildWhatsAppUrl(
+        summaryText,
+        currentStore.contact.whatsappNumber
+      ),
     });
   } catch (err) {
     if (err instanceof MissingStatelessSecretError) {

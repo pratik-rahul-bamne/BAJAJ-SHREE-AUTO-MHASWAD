@@ -41,8 +41,7 @@ export function HeroSection() {
                 {offer.amount}
               </div>
               <div className="text-xs text-neutral-400 mt-1.5">
-                3.5 kWh Li-ion &bull; 3 Yr / 50,000 km Standard Warranty &bull;
-                Mhaswad
+                {t.heroWarrantyLine}
               </div>
             </div>
 
@@ -58,14 +57,14 @@ export function HeroSection() {
                 href="#offers"
                 className="px-6 py-3.5 bg-[#073B91] hover:bg-[#0A4CB8] border border-white/20 text-white text-xs font-bold uppercase tracking-[0.18em] transition-colors"
               >
-                Explore Offers
+                {t.heroExploreOffers}
               </a>
               <button
                 type="button"
                 onClick={() => openLightboxByIndex(0)}
                 className="px-5 py-3.5 border border-white/30 bg-[#1A1A1D] hover:border-[#C6922B] hover:text-[#C6922B] text-white text-xs font-bold uppercase tracking-[0.18em] transition-colors cursor-pointer"
               >
-                View in 360&deg;
+                {t.heroView360}
               </button>
             </div>
           </div>
@@ -82,10 +81,10 @@ export function HeroSection() {
                 <Zap className="w-4 h-4 text-[#C6922B]" />
                 <div className="text-left">
                   <div className="text-xs font-bold text-white leading-tight">
-                    153 km* IDC Range
+                    {t.heroBadgeRange}
                   </div>
                   <div className="text-[10px] text-neutral-400 tracking-wider uppercase">
-                    All-Metal IP67 Body
+                    {t.heroBadgeBody}
                   </div>
                 </div>
               </div>

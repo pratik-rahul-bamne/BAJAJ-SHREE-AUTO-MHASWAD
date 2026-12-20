@@ -1,21 +1,23 @@
+"use client";
+
 import { IMAGE_BANK } from "@/data/defaults";
+import { useStore } from "@/context/StoreContext";
 
 export function AboutVisionSection() {
+  const { t } = useStore();
+
   return (
     <section id="about" className="bg-[#F7F3EC]">
       <div className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
         <div className="max-w-3xl">
           <span className="inline-block bg-[#C81D25] text-white eyebrow px-3 py-1">
-            Our Legacy
+            {t.aboutBadge}
           </span>
           <h2 className="mt-4 font-serif-display text-3xl sm:text-5xl font-bold text-[#141414] leading-tight">
-            The Legend Reimagined Electric
+            {t.aboutHeading}
           </h2>
           <p className="mt-4 text-sm sm:text-base text-neutral-600 leading-relaxed">
-            From India&apos;s most trusted two-wheeler name to Mhaswad&apos;s
-            premier authorized dealership, Bajaj Shree Auto brings together
-            timeless Chetak Electric scooters and the complete lineup of Bajaj
-            motorcycles under one roof.
+            {t.aboutDesc}
           </p>
         </div>
 
@@ -25,7 +27,7 @@ export function AboutVisionSection() {
               153 KM*
             </div>
             <div className="eyebrow text-neutral-600 mt-1.5">
-              Peak True Range (IDC)
+              {t.aboutStat1Sub}
             </div>
           </div>
           <div>
@@ -33,15 +35,15 @@ export function AboutVisionSection() {
               3 YR / 50K
             </div>
             <div className="eyebrow text-neutral-600 mt-1.5">
-              Standard Warranty
+              {t.aboutStat2Sub}
             </div>
           </div>
           <div>
             <div className="font-serif-display text-3xl sm:text-4xl font-bold text-[#073B91] tabular-nums">
-              2 BRANCHES
+              {t.aboutStat3Val}
             </div>
             <div className="eyebrow text-neutral-600 mt-1.5">
-              Mayni Chowk &amp; Pune-Satara Rd
+              {t.aboutStat3Sub}
             </div>
           </div>
         </div>
@@ -52,10 +54,10 @@ export function AboutVisionSection() {
         <div className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3 mb-3">
             <span className="w-8 h-px bg-[#C6922B]" />
-            <span className="eyebrow text-[#C6922B]">What Drives Us</span>
+            <span className="eyebrow text-[#C6922B]">{t.visionEyebrow}</span>
           </div>
           <h2 className="font-serif-display text-3xl sm:text-5xl font-bold text-white mb-10">
-            Vision &amp; mission
+            {t.visionHeading}
           </h2>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -66,14 +68,14 @@ export function AboutVisionSection() {
                 className="w-full h-60 sm:h-72 object-cover"
               />
               <div className="p-6">
-                <div className="eyebrow text-[#C6922B]">Connected Mobility</div>
+                <div className="eyebrow text-[#C6922B]">
+                  {t.visionCard1Eyebrow}
+                </div>
                 <h3 className="mt-1 font-serif-display text-2xl font-bold text-white">
-                  Smart Cockpit &amp; Safety
+                  {t.visionCard1Title}
                 </h3>
                 <p className="mt-2 text-xs sm:text-sm text-neutral-400 leading-relaxed">
-                  5&quot; TFT display with turn-by-turn navigation, Bluetooth
-                  call/message alerts, music controls, anti-theft alerts, and
-                  Hill Hold Assist.
+                  {t.visionCard1Desc}
                 </p>
               </div>
             </div>
@@ -113,14 +115,13 @@ export function AboutVisionSection() {
               </div>
               <div className="p-6">
                 <div className="eyebrow text-[#C6922B]">
-                  Auto-Animated Engineering View
+                  {t.visionCard2Eyebrow}
                 </div>
                 <h3 className="mt-1 font-serif-display text-2xl font-bold text-white">
-                  Solid All-Metal Architecture
+                  {t.visionCard2Title}
                 </h3>
                 <p className="mt-2 text-xs sm:text-sm text-neutral-400 leading-relaxed">
-                  Continuously reveals the IP67 steel unibody frame (1), 3.5 kWh
-                  fixed Lithium-ion battery pack (2), and 4 kW BLDC motor (3).
+                  {t.visionCard2Desc}
                 </p>
               </div>
             </div>

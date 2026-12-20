@@ -1,30 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { GALLERY_ITEMS, IMAGE_BANK } from "@/data/defaults";
 import { useStore } from "@/context/StoreContext";
+import { useDialogA11y } from "@/hooks/useDialogA11y";
 
 export function LightboxModal() {
   const { lightboxIndex, openLightboxByIndex, closeLightbox } = useStore();
   const [zoom, setZoom] = useState(1);
   const [ringColor, setRingColor] = useState("rgba(198,146,43,0.75)");
   const [ringGlow, setRingGlow] = useState("rgba(198,146,43,0.35)");
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setZoom(1);
   }, [lightboxIndex]);
 
-  useEffect(() => {
-    if (lightboxIndex !== null) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [lightboxIndex]);
+  useDialogA11y(lightboxIndex !== null, closeLightbox, dialogRef);
 
   if (lightboxIndex === null) return null;
 
@@ -35,7 +28,12 @@ export function LightboxModal() {
 
   return (
     <div
+      ref={dialogRef}
       id="lightboxModal"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${g.title} showcase gallery`}
+      tabIndex={-1}
       className="fixed inset-0 z-[70] bg-black/95 flex flex-col justify-between p-4 sm:p-6"
     >
       <div className="flex items-center justify-between gap-4">
@@ -116,8 +114,9 @@ export function LightboxModal() {
               setRingColor("#C6922B");
               setRingGlow("rgba(198,146,43,0.35)");
             }}
+            aria-label="Highlight ring colour Gold"
             title="Gold"
-            className="w-5 h-5 rounded-full bg-[#C6922B] border border-white/40 cursor-pointer"
+            className="w-6 h-6 rounded-full bg-[#C6922B] border border-white/40 cursor-pointer"
           />
           <button
             type="button"
@@ -125,8 +124,9 @@ export function LightboxModal() {
               setRingColor("#3B82F6");
               setRingGlow("rgba(59,130,246,0.4)");
             }}
+            aria-label="Highlight ring colour Indigo Blue"
             title="Indigo Blue"
-            className="w-5 h-5 rounded-full bg-[#2563EB] border border-white/40 cursor-pointer"
+            className="w-6 h-6 rounded-full bg-[#2563EB] border border-white/40 cursor-pointer"
           />
           <button
             type="button"
@@ -134,8 +134,9 @@ export function LightboxModal() {
               setRingColor("#C81D25");
               setRingGlow("rgba(200,29,37,0.4)");
             }}
+            aria-label="Highlight ring colour Crimson Red"
             title="Crimson Red"
-            className="w-5 h-5 rounded-full bg-[#C81D25] border border-white/40 cursor-pointer"
+            className="w-6 h-6 rounded-full bg-[#C81D25] border border-white/40 cursor-pointer"
           />
           <button
             type="button"
@@ -143,14 +144,16 @@ export function LightboxModal() {
               setRingColor("#E5E7EB");
               setRingGlow("rgba(229,231,235,0.28)");
             }}
+            aria-label="Highlight ring colour Cyber White"
             title="Cyber White"
-            className="w-5 h-5 rounded-full bg-[#F3F4F6] border border-neutral-400 cursor-pointer"
+            className="w-6 h-6 rounded-full bg-[#F3F4F6] border border-neutral-400 cursor-pointer"
           />
         </div>
 
         <div className="flex items-center gap-1.5 text-xs">
           <button
             type="button"
+            aria-label="Zoom out"
             onClick={() =>
               setZoom((z) => Math.max(0.6, +(z - 0.2).toFixed(2)))
             }
@@ -166,6 +169,7 @@ export function LightboxModal() {
           </span>
           <button
             type="button"
+            aria-label="Zoom in"
             onClick={() =>
               setZoom((z) => Math.min(2.2, +(z + 0.2).toFixed(2)))
             }

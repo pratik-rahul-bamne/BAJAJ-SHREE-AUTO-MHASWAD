@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: "Bajaj Shree Auto Mhaswad | Chetak Electric & Bajaj Motorcycles",
   description:
-    "Bajaj Shree Auto Mhaswad — Chetak Electric 3502 & 3503 showcase, Bajaj motorcycles, interactive comparison, EMI estimator, and direct enquiry.",
+    "Bajaj Shree Auto Mhaswad — Chetak Electric 3502 & 3503 showcase, Bajaj motorcycles, dealership offers, finance assistance, and direct enquiry.",
   keywords: [
     "Bajaj Shree Auto Mhaswad",
     "Bajaj showroom Mhaswad",
@@ -89,6 +89,12 @@ export default function RootLayout({
   return (
     <html lang="en" className="scroll-smooth">
       <body className="antialiased selection:bg-[#C81D25] selection:text-white">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:bg-[#0D0D0D] focus:text-[#FFD600] focus:border focus:border-[#C6922B] focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:uppercase focus:tracking-wider"
+        >
+          Skip to main content
+        </a>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(dealerJsonLd) }}

@@ -1,11 +1,11 @@
 "use client";
 
 import { CheckCircle2, Info, Tag } from "lucide-react";
-import { OFFER_CARDS } from "@/data/defaults";
 import { useStore } from "@/context/StoreContext";
 
 export function OffersSection() {
-  const { offer, openBookingModal } = useStore();
+  const { offer, offerCards, t, openBookingModal } = useStore();
+  const visibleOffers = offerCards.filter((card) => card.active !== false);
 
   return (
     <section
@@ -18,11 +18,11 @@ export function OffersSection() {
             <div className="flex items-center gap-3 mb-2">
               <span className="w-8 h-px bg-[#073B91]" />
               <span className="eyebrow text-[#073B91]">
-                03 &middot; Showroom Promotions
+                {t.offersEyebrow}
               </span>
             </div>
             <h2 className="font-serif-display text-3xl sm:text-5xl font-bold text-[#141414] leading-tight">
-              Explore Offers at Shree Auto
+              {t.offersHeading}
             </h2>
             <p className="mt-3 text-sm sm:text-base text-neutral-700 leading-relaxed font-marathi">
               {offer.subtext}
@@ -35,7 +35,7 @@ export function OffersSection() {
             className="inline-flex items-center justify-center gap-2 bg-[#073B91] hover:bg-[#052B6B] text-white px-6 py-3.5 text-xs font-bold uppercase tracking-[0.16em] transition-colors self-start lg:self-auto cursor-pointer"
           >
             <Tag className="w-4 h-4 text-[#FFD600]" />
-            <span>Explore Offers</span>
+            <span>{t.offersCta}</span>
           </button>
         </div>
 
@@ -55,9 +55,7 @@ export function OffersSection() {
                 id="liveOfferSubtext"
                 className="text-xs text-neutral-600 mt-1 leading-relaxed"
               >
-                Offer cards below use editable placeholder details. Exact
-                dealership-approved schemes and availability are confirmed
-                directly at Bajaj Shree Auto, Mhaswad.
+                {t.offersNoticeHint}
               </p>
             </div>
           </div>
@@ -65,13 +63,18 @@ export function OffersSection() {
             href="#contact"
             className="text-xs font-bold uppercase tracking-wider text-[#C81D25] hover:underline shrink-0"
           >
-            Contact Showroom &rarr;
+            {t.offersContactLink}
           </a>
         </div>
 
         {/* Dedicated Offer Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {OFFER_CARDS.map((card) => (
+        {visibleOffers.length === 0 ? (
+          <div className="bg-white border border-black/10 p-8 text-center text-sm text-neutral-600">
+            {t.offersEmpty}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {visibleOffers.map((card) => (
             <article
               key={card.id}
               className="bg-white border border-black/10 flex flex-col justify-between editorial-card overflow-hidden"
@@ -98,7 +101,7 @@ export function OffersSection() {
 
                   <div className="mt-4 pt-4 border-t border-black/10">
                     <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#073B91] mb-2.5">
-                      Applicable Benefits
+                      {t.offersBenefitsTitle}
                     </div>
                     <ul className="space-y-2 text-xs text-neutral-700">
                       {card.benefits.map((benefit) => (
@@ -122,12 +125,13 @@ export function OffersSection() {
                   onClick={() => openBookingModal(card.modelName)}
                   className="w-full py-3 bg-[#0D0D0D] hover:bg-[#073B91] text-white text-[11px] font-bold uppercase tracking-[0.16em] transition-colors cursor-pointer"
                 >
-                  Enquire for Offer
+                  {t.offersCardCta}
                 </button>
               </div>
             </article>
           ))}
-        </div>
+          </div>
+        )}
       </div>
     </section>
   );

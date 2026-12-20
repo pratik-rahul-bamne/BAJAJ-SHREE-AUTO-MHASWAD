@@ -5,8 +5,15 @@ import { Menu, X } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 
 export function Header() {
-  const { offer, t, toggleLang, openAdminModal, openBookingModal } =
-    useStore();
+  const {
+    offer,
+    lang,
+    t,
+    toggleLang,
+    isAdminLoggedIn,
+    openAdminModal,
+    openBookingModal,
+  } = useStore();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const closeMobileMenu = () => setMobileOpen(false);
@@ -24,12 +31,12 @@ export function Header() {
         </div>
       )}
 
-      <div className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-3">
+      <div className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-2 sm:gap-3">
         <a
           href="#home"
-          className="flex items-center gap-2.5 sm:gap-3 min-w-0 shrink-0"
+          className="flex items-center gap-2 sm:gap-3 min-w-0 shrink"
         >
-          <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-black border border-[#C6922B]/60 p-0.5 flex items-center justify-center shrink-0 overflow-hidden shadow">
+          <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-full bg-black border border-[#C6922B]/60 p-0.5 flex items-center justify-center shrink-0 overflow-hidden shadow">
             <img
               src="/assets/images/shree-auto-logo.webp"
               alt="Bajaj Shree Auto Mhaswad official dealership logo with Bajaj emblem"
@@ -39,16 +46,16 @@ export function Header() {
             />
           </div>
           <div className="min-w-0">
-            <div className="font-serif-display text-sm sm:text-base font-bold tracking-wide text-white truncate">
+            <div className="font-serif-display text-xs sm:text-base font-bold tracking-wide text-white truncate">
               Bajaj Shree Auto
             </div>
-            <div className="text-[9px] sm:text-[10px] uppercase tracking-[0.24em] text-[#C6922B] font-semibold truncate">
-              Mhaswad &bull; Bajaj Dealership
+            <div className="text-[9px] sm:text-[10px] uppercase tracking-[0.18em] sm:tracking-[0.24em] text-[#C6922B] font-semibold truncate">
+              {t.brandSubtitle}
             </div>
           </div>
         </a>
 
-        <div className="flex items-center gap-3 lg:gap-5 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-3 lg:gap-5 shrink-0">
           <nav
             aria-label="Primary Navigation"
             className="hidden lg:flex items-center gap-5 xl:gap-6 text-neutral-200"
@@ -73,26 +80,58 @@ export function Header() {
             </a>
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               id="langToggleBtn"
               type="button"
               onClick={toggleLang}
-              className="px-2.5 py-1.5 border border-white/25 text-[10px] sm:text-[11px] font-semibold tracking-wider text-neutral-200 hover:border-[#C6922B] hover:text-[#C6922B] transition-colors cursor-pointer"
+              aria-pressed={lang === "mr"}
+              aria-label={
+                lang === "mr" ? "Switch language to English" : "भाषा मराठीत बदला"
+              }
+              className={`px-2 sm:px-2.5 py-1.5 border text-[10px] sm:text-[11px] font-semibold tracking-wider transition-colors cursor-pointer whitespace-nowrap ${
+                lang === "mr"
+                  ? "border-[#C6922B] bg-[#C6922B]/15 text-[#FFD600]"
+                  : "border-white/25 text-neutral-200 hover:border-[#C6922B] hover:text-[#C6922B]"
+              }`}
             >
-              मराठी / EN
+              <span className={lang === "mr" ? "font-bold underline" : "opacity-80"}>
+                मराठी
+              </span>{" "}
+              /{" "}
+              <span className={lang === "en" ? "font-bold underline" : "opacity-80"}>
+                EN
+              </span>
             </button>
+
             <button
+              id="adminNavBtn"
               type="button"
-              onClick={openAdminModal}
-              className="bg-[#073B91] hover:bg-[#0A4CB8] text-white border border-white/20 px-3 sm:px-3.5 py-2 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] transition-colors cursor-pointer"
+              onClick={() => {
+                closeMobileMenu();
+                openAdminModal();
+              }}
+              aria-label={
+                isAdminLoggedIn
+                  ? "Open Admin Dashboard (Signed in)"
+                  : "Open Admin Login"
+              }
+              className="inline-flex items-center gap-1.5 bg-[#073B91] hover:bg-[#0A4CB8] text-white border border-white/20 px-2.5 sm:px-3.5 py-2 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] transition-colors cursor-pointer whitespace-nowrap"
             >
-              Admin
+              {isAdminLoggedIn && (
+                <span
+                  aria-hidden="true"
+                  className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"
+                />
+              )}
+              <span>{t.btnAdmin}</span>
             </button>
+
             <button
               id="mobileMenuBtn"
               type="button"
               aria-label="Toggle Menu"
+              aria-expanded={mobileOpen}
               onClick={() => setMobileOpen((prev) => !prev)}
               className="lg:hidden p-2 border border-white/20 text-neutral-200 hover:bg-white/10 cursor-pointer"
             >

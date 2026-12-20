@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 import { buildWhatsAppUrl } from "@/data/dealership";
+import { useDialogA11y } from "@/hooks/useDialogA11y";
 
 declare global {
   interface Window {
@@ -25,7 +26,7 @@ const TURNSTILE_SITE_KEY =
   process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || "";
 
 export function BookingModal() {
-  const { bookingOpen, bookingDefaultModel, models, closeBookingModal } =
+  const { bookingOpen, bookingDefaultModel, models, contact, t, closeBookingModal } =
     useStore();
 
   const [name, setName] = useState("");
@@ -37,6 +38,9 @@ export function BookingModal() {
   const [turnstileToken, setTurnstileToken] = useState("");
   const turnstileRef = useRef<HTMLDivElement | null>(null);
   const turnstileWidgetId = useRef<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogA11y(bookingOpen, closeBookingModal, dialogRef);
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -59,18 +63,20 @@ export function BookingModal() {
       : ["Finance & Booking Enquiry"]),
   ];
 
-  async function refreshChallenge() {
+  async function refreshChallenge(): Promise<string> {
     try {
       const res = await fetch("/api/challenge", { cache: "no-store" });
       const data = await res.json().catch(() => null);
       if (res.ok && data && typeof data.token === "string") {
         setChallengeToken(data.token);
+        return data.token;
       } else if (data?.error) {
         setErrorMsg(data.error);
       }
     } catch {
       // Ignore offline fetch failure
     }
+    return "";
   }
 
   useEffect(() => {
@@ -79,6 +85,7 @@ export function BookingModal() {
     setErrorMsg(null);
     setCopied(false);
     setTurnstileToken("");
+    setChallengeToken("");
     if (bookingOpen) {
       refreshChallenge();
     }
@@ -153,6 +160,12 @@ export function BookingModal() {
 
     setSubmitting(true);
     try {
+      const activeChallenge = challengeToken || (await refreshChallenge());
+      if (!activeChallenge) {
+        setErrorMsg("Unable to initialize security check. Please try again.");
+        return;
+      }
+
       const res = await fetch("/api/enquiry", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -162,7 +175,7 @@ export function BookingModal() {
           model,
           color,
           website,
-          challengeToken,
+          challengeToken: activeChallenge,
           turnstileToken,
         }),
       });
@@ -186,10 +199,11 @@ export function BookingModal() {
         summary,
         mailtoUrl:
           data.mailtoUrl ||
-          `mailto:shreeautomhaswad@gmail.com?subject=${encodeURIComponent(
+          `mailto:${contact.email}?subject=${encodeURIComponent(
             `New Enquiry: ${model} - ${trimmedName}`
           )}&body=${encodeURIComponent(summary)}`,
-        whatsappUrl: data.whatsappUrl || buildWhatsAppUrl(summary),
+        whatsappUrl:
+          data.whatsappUrl || buildWhatsAppUrl(summary, contact.whatsappNumber),
         emailSent: Boolean(data.emailSent),
       });
     } catch {
@@ -211,7 +225,12 @@ export function BookingModal() {
 
   return (
     <div
+      ref={dialogRef}
       id="bookingModal"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t.bookingTitle}
+      tabIndex={-1}
       className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm"
     >
       <div className="bg-white text-[#141414] border border-black/15 w-full max-w-md p-6 sm:p-7 relative shadow-2xl">
@@ -224,13 +243,11 @@ export function BookingModal() {
           <X className="w-5 h-5" />
         </button>
 
-        <div className="eyebrow text-[#C81D25]">Bajaj Shree Auto Mhaswad</div>
+        <div className="eyebrow text-[#C81D25]">{t.bookingEyebrow}</div>
         <h3 className="font-serif-display text-2xl font-bold mt-1">
-          Booking &amp; Price Enquiry
+          {t.bookingTitle}
         </h3>
-        <p className="text-xs text-neutral-600 mt-1">
-          Reserve your scooter or motorcycle, or request a finance callback.
-        </p>
+        <p className="text-xs text-neutral-600 mt-1">{t.bookingDesc}</p>
 
         {!confirmState ? (
           <form onSubmit={handleSubmit} className="mt-5 space-y-3.5 text-xs">
@@ -249,7 +266,7 @@ export function BookingModal() {
                 htmlFor="custName"
                 className="block font-bold uppercase tracking-wider text-neutral-600 mb-1"
               >
-                Full Name
+                {t.bookingNameLabel}
               </label>
               <input
                 id="custName"
@@ -268,7 +285,7 @@ export function BookingModal() {
                 htmlFor="custPhone"
                 className="block font-bold uppercase tracking-wider text-neutral-600 mb-1"
               >
-                Mobile Number
+                {t.bookingPhoneLabel}
               </label>
               <input
                 id="custPhone"
@@ -288,7 +305,7 @@ export function BookingModal() {
                   htmlFor="custModel"
                   className="block font-bold uppercase tracking-wider text-neutral-600 mb-1"
                 >
-                  Model
+                  {t.bookingModelLabel}
                 </label>
                 <select
                   id="custModel"
@@ -308,7 +325,7 @@ export function BookingModal() {
                   htmlFor="custColor"
                   className="block font-bold uppercase tracking-wider text-neutral-600 mb-1"
                 >
-                  Preferred Color
+                  {t.bookingColorLabel}
                 </label>
                 <select
                   id="custColor"
@@ -336,7 +353,7 @@ export function BookingModal() {
               disabled={submitting}
               className="w-full py-3 btn-crimson font-bold uppercase tracking-[0.18em] cursor-pointer disabled:opacity-60"
             >
-              {submitting ? "Saving Request..." : "Prepare Booking Request"}
+              {submitting ? t.bookingSubmitting : t.bookingSubmit}
             </button>
           </form>
         ) : (

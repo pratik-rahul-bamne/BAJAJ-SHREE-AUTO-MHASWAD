@@ -13,8 +13,16 @@ const GAL_FILTERS = [
 ] as const;
 
 export function GallerySection() {
-  const { openLightboxByIndex } = useStore();
+  const { t, openLightboxByIndex } = useStore();
   const [activeCat, setActiveCat] = useState<string>("ALL");
+
+  const galFilterLabels: Record<string, string> = {
+    ALL: t.galAll,
+    ELECTRIC: t.galElectric,
+    MOTORCYCLES: t.galMotorcycles,
+    STUDIO: t.galStudio,
+    COCKPIT: t.galCockpit,
+  };
 
   const items =
     activeCat === "ALL"
@@ -38,7 +46,7 @@ export function GallerySection() {
                     : "gal-filter px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-300 hover:text-white border border-white/15 cursor-pointer"
                 }
               >
-                {filter.label}
+                {galFilterLabels[filter.id] || filter.label}
               </button>
             );
           })}
@@ -50,11 +58,11 @@ export function GallerySection() {
           <div className="flex items-center gap-3 mb-2">
             <span className="w-8 h-px bg-[#C6922B]" />
             <span className="eyebrow text-[#C6922B]">
-              02 &middot; Showroom Collection
+              {t.galEyebrow}
             </span>
           </div>
           <h2 className="font-serif-display text-3xl sm:text-5xl font-bold text-[#141414]">
-            Icons in every frame
+            {t.galHeading}
           </h2>
         </div>
 

@@ -13,12 +13,13 @@ import { ContactSection } from "@/components/sections/ContactSection";
 import { LightboxModal } from "@/components/modals/LightboxModal";
 import { AdminModal } from "@/components/modals/AdminModal";
 import { BookingModal } from "@/components/modals/BookingModal";
+import { VehicleDetailModal } from "@/components/modals/VehicleDetailModal";
 
 export default function HomePage() {
   return (
     <>
       <Header />
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <HeroSection />
         <OfferHighlightBanner />
         <OverviewSection />
@@ -32,6 +33,7 @@ export default function HomePage() {
       </main>
       <Footer />
       <LightboxModal />
+      <VehicleDetailModal />
       <AdminModal />
       <BookingModal />
     </>

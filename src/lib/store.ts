@@ -2,12 +2,21 @@ import crypto from "crypto";
 import fs from "fs/promises";
 import os from "os";
 import path from "path";
-import { DEFAULT_MODELS, DEFAULT_OFFER } from "@/data/defaults";
+import {
+  DEFAULT_CONTACT,
+  DEFAULT_MODELS,
+  DEFAULT_OFFER,
+  OFFER_CARDS,
+} from "@/data/defaults";
 import type {
   AuditLogEntry,
+  DealershipContact,
   EnquiryRecord,
+  EnquiryStatus,
   LiveOffer,
+  OfferCardItem,
   VehicleModel,
+  VehiclePhotoMime,
 } from "@/types/dealership";
 
 const LOCAL_DATA_DIR = path.join(process.cwd(), "data");
@@ -16,6 +25,22 @@ const TMP_DATA_DIR = path.join(os.tmpdir(), "bajaj-shree-auto-data");
 const KV_STORE_KEY = "shree_auto:store:v1";
 const KV_ENQUIRIES_KEY = "shree_auto:enquiries:v1";
 const KV_AUDIT_KEY = "shree_auto:audit:v1";
+const KV_PHOTO_PREFIX = "shree_auto:photo:v1:";
+
+export const PHOTO_ID_PATTERN = /^vphoto-[a-zA-Z0-9_-]{6,64}$/;
+
+const PHOTO_EXT_BY_MIME: Record<VehiclePhotoMime, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+const PHOTO_MIME_BY_EXT: Record<string, VehiclePhotoMime> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+};
 
 const MAX_ENQUIRIES = 1000;
 const MAX_AUDIT_ENTRIES = 200;
@@ -23,6 +48,8 @@ const MAX_AUDIT_ENTRIES = 200;
 export interface StoreState {
   models: VehicleModel[];
   offer: LiveOffer;
+  offerCards: OfferCardItem[];
+  contact: DealershipContact;
   adminPassHash: string;
   sessionSecret: string;
   tokenVersion: number;
@@ -174,8 +201,10 @@ function getInitialStore(): StoreState {
   const envPass = process.env.ADMIN_PASSCODE?.trim();
   const initialPass = envPass || "shree2026";
   return {
-    models: DEFAULT_MODELS.map((m) => ({ ...m })),
+    models: DEFAULT_MODELS.map((m) => ({ ...m, published: m.published ?? true })),
     offer: { ...DEFAULT_OFFER },
+    offerCards: OFFER_CARDS.map((c) => ({ ...c, benefits: [...c.benefits] })),
+    contact: { ...DEFAULT_CONTACT },
     adminPassHash: hashPasscode(initialPass),
     sessionSecret: crypto.randomBytes(32).toString("hex"),
     tokenVersion: 1,
@@ -210,9 +239,38 @@ function normalizeStore(parsed: Partial<StoreState>): {
     ? hashPasscode(envPass as string)
     : parsed.adminPassHash || initial.adminPassHash;
 
+  const rawModels = Array.isArray(parsed.models) ? parsed.models : initial.models;
+  const models = rawModels.map((m) => ({
+    ...m,
+    published: m.published ?? true,
+  }));
+
+  const offer: LiveOffer = {
+    ...initial.offer,
+    ...(parsed.offer || {}),
+  };
+
+  const hasOfferCards = Array.isArray(parsed.offerCards);
+  const offerCards = hasOfferCards
+    ? (parsed.offerCards as OfferCardItem[]).map((c) => ({
+        ...c,
+        active: c.active ?? true,
+      }))
+    : initial.offerCards;
+
+  const hasContact =
+    parsed.contact &&
+    typeof parsed.contact === "object" &&
+    typeof parsed.contact.phoneDisplay === "string";
+  const contact: DealershipContact = hasContact
+    ? { ...initial.contact, ...parsed.contact }
+    : initial.contact;
+
   const state: StoreState = {
-    models: Array.isArray(parsed.models) ? parsed.models : initial.models,
-    offer: parsed.offer ? parsed.offer : initial.offer,
+    models,
+    offer,
+    offerCards,
+    contact,
     adminPassHash,
     sessionSecret: hasSecret
       ? (parsed.sessionSecret as string)
@@ -233,6 +291,8 @@ function normalizeStore(parsed: Partial<StoreState>): {
       !hasSecret ||
       !hasVer ||
       envPassChanged ||
+      !hasOfferCards ||
+      !hasContact ||
       typeof parsed.mustChangePasscode !== "boolean",
   };
 }
@@ -346,6 +406,29 @@ export async function deleteEnquiry(id: string): Promise<EnquiryRecord[]> {
   });
 }
 
+export async function updateEnquiryStatus(
+  id: string,
+  status: EnquiryStatus,
+  adminNote?: string
+): Promise<EnquiryRecord[]> {
+  return withFileLock(async () => {
+    const list = await readEnquiriesUnsafe();
+    const next = list.map((item) =>
+      item.id === id
+        ? {
+            ...item,
+            status,
+            ...(adminNote !== undefined
+              ? { adminNote: adminNote || undefined }
+              : {}),
+          }
+        : item
+    );
+    await writeEnquiriesUnsafe(next);
+    return next;
+  });
+}
+
 async function readAuditLogsUnsafe(): Promise<AuditLogEntry[]> {
   if (isRedisConfigured()) {
     const raw = await redisCommand<string | null>(["GET", KV_AUDIT_KEY]);
@@ -394,5 +477,125 @@ export async function appendAuditLog(
     });
   } catch {
     // Audit log write failure must never block core auth or enquiry flows
+  }
+}
+
+interface StoredPhotoRecord {
+  mimeType: VehiclePhotoMime;
+  dataBase64: string;
+}
+
+async function getUploadsDir(): Promise<string> {
+  const baseDir = await getWritableDataDir();
+  const uploadsDir = path.join(baseDir, "uploads");
+  await fs.mkdir(uploadsDir, { recursive: true });
+  return uploadsDir;
+}
+
+/**
+ * Persists an uploaded vehicle photo outside main store JSON records,
+ * using Redis keys when configured or local filesystem uploads/.
+ */
+export async function saveVehiclePhotoBlob(
+  photoId: string,
+  mimeType: VehiclePhotoMime,
+  buffer: Buffer
+): Promise<void> {
+  if (!PHOTO_ID_PATTERN.test(photoId)) {
+    throw new Error("Invalid photo id.");
+  }
+
+  if (isRedisConfigured()) {
+    const payload: StoredPhotoRecord = {
+      mimeType,
+      dataBase64: buffer.toString("base64"),
+    };
+    await redisCommand([
+      "SET",
+      `${KV_PHOTO_PREFIX}${photoId}`,
+      JSON.stringify(payload),
+    ]);
+    return;
+  }
+
+  const uploadsDir = await getUploadsDir();
+  const ext = PHOTO_EXT_BY_MIME[mimeType];
+  const targetPath = path.join(uploadsDir, `${photoId}.${ext}`);
+  const tmpPath = path.join(
+    uploadsDir,
+    `${photoId}.${process.pid}.${crypto.randomBytes(4).toString("hex")}.tmp`
+  );
+  await fs.writeFile(tmpPath, buffer);
+  await fs.rename(tmpPath, targetPath);
+}
+
+/**
+ * Reads a persisted vehicle photo binary buffer and MIME type by photoId.
+ */
+export async function readVehiclePhotoBlob(
+  photoId: string
+): Promise<{ mimeType: VehiclePhotoMime; buffer: Buffer } | null> {
+  if (!PHOTO_ID_PATTERN.test(photoId)) return null;
+
+  if (isRedisConfigured()) {
+    const raw = await redisCommand<string | null>([
+      "GET",
+      `${KV_PHOTO_PREFIX}${photoId}`,
+    ]);
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw) as StoredPhotoRecord;
+      if (
+        !parsed ||
+        !parsed.dataBase64 ||
+        !(parsed.mimeType in PHOTO_EXT_BY_MIME)
+      ) {
+        return null;
+      }
+      return {
+        mimeType: parsed.mimeType,
+        buffer: Buffer.from(parsed.dataBase64, "base64"),
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  const uploadsDir = await getUploadsDir();
+  for (const [ext, mimeType] of Object.entries(PHOTO_MIME_BY_EXT)) {
+    try {
+      const filePath = path.join(uploadsDir, `${photoId}.${ext}`);
+      const buffer = await fs.readFile(filePath);
+      return { mimeType, buffer };
+    } catch {
+      // Try next extension
+    }
+  }
+  return null;
+}
+
+/**
+ * Deletes an uploaded vehicle photo from Redis or local uploads directory.
+ */
+export async function deleteVehiclePhotoBlob(photoId: string): Promise<void> {
+  if (!PHOTO_ID_PATTERN.test(photoId)) return;
+
+  if (isRedisConfigured()) {
+    try {
+      await redisCommand(["DEL", `${KV_PHOTO_PREFIX}${photoId}`]);
+    } catch {
+      // Ignore cleanup errors
+    }
+    return;
+  }
+
+  try {
+    const uploadsDir = await getUploadsDir();
+    for (const ext of Object.keys(PHOTO_MIME_BY_EXT)) {
+      const filePath = path.join(uploadsDir, `${photoId}.${ext}`);
+      await fs.unlink(filePath).catch(() => undefined);
+    }
+  } catch {
+    // Ignore cleanup errors
   }
 }

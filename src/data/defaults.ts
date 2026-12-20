@@ -1,6 +1,9 @@
+import { DEALERSHIP } from "@/data/dealership";
 import type {
+  DealershipContact,
   ImagePresetKey,
   LiveOffer,
+  OfferCardItem,
   VehicleModel,
 } from "@/types/dealership";
 
@@ -15,18 +18,6 @@ export const IMAGE_BANK: Record<ImagePresetKey, string> = {
   bankBlueBike: "/assets/images/pulsar-blue.jpg",
   bankBlackBike: "/assets/images/bajaj-black.jpg",
 };
-
-export interface OfferCardItem {
-  id: string;
-  badge: string;
-  title: string;
-  modelName: string;
-  image: string;
-  imageAlt: string;
-  description: string;
-  benefits: string[];
-  approvalNote: string;
-}
 
 export const OFFER_CARDS: OfferCardItem[] = [
   {
@@ -45,6 +36,7 @@ export const OFFER_CARDS: OfferCardItem[] = [
     ],
     approvalNote:
       "Dealership-approved offer confirmation required before final booking.",
+    active: true,
   },
   {
     id: "offer-chetak-3503",
@@ -62,6 +54,7 @@ export const OFFER_CARDS: OfferCardItem[] = [
     ],
     approvalNote:
       "Dealership-approved offer confirmation required; contact showroom for latest details.",
+    active: true,
   },
   {
     id: "offer-bajaj-motorcycles",
@@ -79,6 +72,7 @@ export const OFFER_CARDS: OfferCardItem[] = [
     ],
     approvalNote:
       "Dealership-approved offer confirmation required; schemes vary by model and date.",
+    active: true,
   },
 ];
 
@@ -168,6 +162,18 @@ export const DEFAULT_OFFER: LiveOffer = {
   bannerText:
     "EXCLUSIVE OFFERS AT SHREE AUTO • Explore the latest dealership offers & finance assistance in Mhaswad",
   bannerVisible: true,
+  highlightVisible: true,
+  highlightEyebrow: "Bajaj Shree Auto • Mhaswad",
+  highlightTitle: "EXCLUSIVE OFFERS AT SHREE AUTO",
+  highlightSubtitle: "Explore the latest offers on Bajaj two-wheelers.",
+  highlightCtaLabel: "View All Offers",
+};
+
+export const DEFAULT_CONTACT: DealershipContact = {
+  phoneDisplay: DEALERSHIP.phoneDisplay,
+  whatsappNumber: DEALERSHIP.whatsappNumber,
+  email: DEALERSHIP.email,
+  openingHours: "Mon – Sat: 9:30 AM – 7:30 PM • Confirm holiday hours by call",
 };
 
 export interface GalleryItem {

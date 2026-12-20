@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { IMAGE_BANK } from "@/data/defaults";
+import { useStore } from "@/context/StoreContext";
 
 type ShadeKey = "black" | "white" | "indigo" | "grey";
 
@@ -33,6 +34,7 @@ const SHADES: Array<{
 ];
 
 export function ShowcaseOffersSection() {
+  const { t } = useStore();
   const [selectedShade, setSelectedShade] = useState<ShadeKey>("black");
 
   const previewImg =
@@ -53,10 +55,10 @@ export function ShowcaseOffersSection() {
         <div>
           <div className="flex items-center gap-3 mb-2">
             <span className="w-8 h-px bg-[#C6922B]" />
-            <span className="eyebrow text-[#C6922B]">Chetak 3502 Shades</span>
+            <span className="eyebrow text-[#C6922B]">{t.showcaseEyebrow}</span>
           </div>
           <h2 className="font-serif-display text-3xl sm:text-5xl font-bold text-[#141414] mb-8">
-            Choose your finish
+            {t.showcaseHeading}
           </h2>
 
           <div className="bg-[#EFE9DF] border border-black/10 p-4 sm:p-8 flex items-center justify-center">

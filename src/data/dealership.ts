@@ -33,20 +33,27 @@ export const DEALERSHIP = {
   },
 } as const;
 
-export function buildWhatsAppUrl(message?: string): string {
+export function buildWhatsAppUrl(
+  message?: string,
+  whatsappNumber: string = DEALERSHIP.whatsappNumber
+): string {
   const defaultMsg =
     "Hello Bajaj Shree Auto, Mhaswad! I would like to enquire about Bajaj Chetak Electric scooters and showroom offers.";
-  return `https://wa.me/${DEALERSHIP.whatsappNumber}?text=${encodeURIComponent(
+  const normalizedNum =
+    whatsappNumber.replace(/\D/g, "") || DEALERSHIP.whatsappNumber;
+  return `https://wa.me/${normalizedNum}?text=${encodeURIComponent(
     message ?? defaultMsg
   )}`;
 }
 
 export function buildModelWhatsAppUrl(
   modelName: string,
-  color?: string
+  color?: string,
+  whatsappNumber: string = DEALERSHIP.whatsappNumber
 ): string {
   const colorPart = color ? ` (${color})` : "";
   return buildWhatsAppUrl(
-    `Hello Bajaj Shree Auto, Mhaswad! I am interested in ${modelName}${colorPart}. Please share availability, on-road price, and finance options.`
+    `Hello Bajaj Shree Auto, MHASWAD! I am interested in ${modelName}${colorPart}. Please share availability, on-road price, and finance options.`,
+    whatsappNumber
   );
 }
